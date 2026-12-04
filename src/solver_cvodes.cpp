@@ -226,7 +226,14 @@ void CVodeSolver::qb_init(int const which, AmiVector const& xQB0) const {
 }
 
 void CVodeSolver::root_init(int ne) const {
-    int status = CVodeRootInit(solver_memory_.get(), ne, froot);
+    // For an unchanged number of root functions, `CVodeRootInit` keeps the
+    // root functions deactivated during a previous simulation (a root
+    // function that is zero at the initial time stays deactivated until it is
+    // nonzero at the end of a step). Free the root-finding memory first, so
+    // that all root functions are active, as for a new solver.
+    int status = CVodeRootInit(solver_memory_.get(), 0, nullptr);
+    if (status == CV_SUCCESS)
+        status = CVodeRootInit(solver_memory_.get(), ne, froot);
     if (status != CV_SUCCESS)
         throw CvodeException(status, "CVodeRootInit");
 }
